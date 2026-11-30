@@ -1,4 +1,5 @@
 <?php
+session_start();
 
 class Tugas {
     protected $matkul;
@@ -37,6 +38,10 @@ class TugasKelompok extends Tugas {
         $this->anggota = $anggota;
     }
 
+    public function getAnggota() {
+        return $this->anggota;
+    }
+
     public function ubahAnggota($anggota) {
         $this->anggota = $anggota;
     }
@@ -49,6 +54,16 @@ class TugasKelompok extends Tugas {
 
 class DaftarTugas {
     private $data = [];
+
+    public function __construct() {
+        if (!isset($_SESSION['tugas'])) {
+            $_SESSION['tugas'] = [
+                new Tugas("PBO", "Latihan Class"),
+                new TugasKelompok("Statistika", "Survei Kos", "Dina, Aldi")
+            ];
+        }
+        $this->data = &$_SESSION['tugas'];
+    }
 
     public static function totalSelesai($list) {
         $jml = 0;
@@ -82,22 +97,28 @@ class DaftarTugas {
 }
 
 $daftar = new DaftarTugas();
-$daftar->tambah(new Tugas("PBO", "Latihan Class"));
-$daftar->tambah(new TugasKelompok("Statistika", "Survei Kos", "Dina, Aldi"));
 
 $aksi = $_POST['aksi'] ?? '';
+$i = $_POST['i'] ?? -1;
+
 if ($aksi == 'tambah') {
-    if ($_POST['anggota'] != '') {
-        $daftar->tambah(new TugasKelompok($_POST['matkul'], $_POST['judul'], $_POST['anggota']));
-    } else {
-        $daftar->tambah(new Tugas($_POST['matkul'], $_POST['judul']));
+    $matkul = $_POST['matkul'] ?? '';
+    $judul = $_POST['judul'] ?? '';
+    $anggota = $_POST['anggota'] ?? '';
+
+    if ($matkul != '' && $judul != '') {
+        if ($anggota != '') {
+            $daftar->tambah(new TugasKelompok($matkul, $judul, $anggota));
+        } else {
+            $daftar->tambah(new Tugas($matkul, $judul));
+        }
     }
-} elseif ($aksi == 'edit') {
-    $daftar->edit($_POST['i'], $_POST['matkul'], $_POST['judul'], $_POST['anggota'] ?? '');
-} elseif ($aksi == 'status') {
-    $daftar->gantiStatus($_POST['i']);
-} elseif ($aksi == 'hapus') {
-    $daftar->hapus($_POST['i']);
+} elseif ($aksi == 'edit' && $i >= 0) {
+    $daftar->edit($i, $_POST['matkul'] ?? '', $_POST['judul'] ?? '', $_POST['anggota'] ?? '');
+} elseif ($aksi == 'status' && $i >= 0) {
+    $daftar->gantiStatus($i);
+} elseif ($aksi == 'hapus' && $i >= 0) {
+    $daftar->hapus($i);
 }
 
 $list = $daftar->semua();
@@ -106,7 +127,7 @@ $list = $daftar->semua();
 <h3>Catatan Tugas</h3>
 <p>Selesai: <?= DaftarTugas::totalSelesai($list) ?> / <?= count($list) ?></p>
 
-
+<!-- Tambah -->
 <form method="POST">
     <input type="hidden" name="aksi" value="tambah">
     <input type="text" name="matkul" placeholder="Matkul" required>
@@ -116,7 +137,7 @@ $list = $daftar->semua();
 </form>
 <br>
 
-
+<!-- Tabel -->
 <table border="1" cellpadding="5">
     <tr>
         <th>No</th>
@@ -135,7 +156,7 @@ $list = $daftar->semua();
                 <input type="text" name="matkul" value="<?= $t->getMatkul() ?>">
                 <input type="text" name="judul" value="<?= $t->getJudul() ?>">
                 <?php if ($t instanceof TugasKelompok): ?>
-                    <input type="text" name="anggota" value="<?= $t->info() ?>">
+                    <input type="text" name="anggota" placeholder="Anggota baru">
                 <?php endif; ?>
                 <button type="submit">Simpan</button>
             </form>
